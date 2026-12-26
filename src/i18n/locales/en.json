@@ -1,0 +1,253 @@
+{
+  "_reviewStatus": "unreviewed",
+  "_language": "en",
+  "_languageName": "English",
+  "_speechLocale": "en-IN",
+  "_reviewerNote": "Unreviewed draft. A native speaker should review wording and tone before public launch.",
+  "brand": {
+    "name": "Funverse",
+    "subtitle": "The World of Entertainment",
+    "tagline": "Play games, hear stories, make music, paint, and smile every day!"
+  },
+  "nav": {
+    "home": "Home",
+    "stories": "Stories",
+    "quizzes": "Quizzes",
+    "play": "Play Zone",
+    "ask": "Ask Ammulu",
+    "parents": "Parents",
+    "privacy": "Privacy",
+    "soundOn": "Sound On",
+    "soundOff": "Sound Off",
+    "back": "Back",
+    "restart": "Restart",
+    "close": "Close",
+    "ageLabel": "Age"
+  },
+  "ageGroups": {
+    "5-7": { "label": "5–7 yrs", "name": "Little Explorers", "desc": "Big pictures, warm stories & gentle games" },
+    "8-11": { "label": "8–11 yrs", "name": "Curious Minds", "desc": "Fun puzzles, clever quizzes & science facts" },
+    "12-15": { "label": "12–15 yrs", "name": "Bright Thinkers", "desc": "Sharp logic, deeper stories & step-by-step help" }
+  },
+  "home": {
+    "chooseAge": "Who is playing today?",
+    "heroTitle": "Welcome to Chull Bull!",
+    "heroSubtitle": "Pick an adventure with Ammulu the talking parrot.",
+    "cards": {
+      "stories": { "title": "Stories", "desc": "Animated moral tales with subtitles and voice" },
+      "quizzes": { "title": "Quizzes", "desc": "GK, maths, science and logic with hints" },
+      "play": { "title": "Play Zone", "desc": "10 calm, cheerful games for everyone" },
+      "ask": { "title": "Ask Ammulu", "desc": "Got a doubt? Ask and learn step by step" }
+    },
+    "starsLabel": "Stars",
+    "badgesLabel": "Badges",
+    "translationNotice": "Draft translations — pending native speaker review.",
+    "dailyLimitReachedTitle": "Time for a happy break!",
+    "dailyLimitReachedBody": "You reached today's play limit set by your parent. Drink some water, stretch, and come back tomorrow!"
+  },
+  "chinnu": {
+    "welcome": [
+      "Hi! I'm Ammulu the parrot. What shall we play today?",
+      "Hello friend! Ready for a story, a puzzle, or a fun chat?",
+      "Chirpy hello! I'm Ammulu. Pick anything you feel like today!"
+    ],
+    "win": [
+      "Super! You nailed it!",
+      "Woohoo! That was brilliant!",
+      "Yay! High wing-five, superstar!"
+    ],
+    "tryAgain": [
+      "Hmm, there's a tiny mix-up somewhere. Shall we look again?",
+      "Almost there! Let's take another calm peek together.",
+      "Good try! Let's check one small step and try again."
+    ],
+    "upset": [
+      "Why so sad, friend? I'm right here with you!",
+      "It's okay to feel down sometimes. Take a deep breath with me.",
+      "No worries at all! Every mistake helps our wings grow stronger."
+    ],
+    "goodbye": [
+      "We had so much fun today! See you soon!",
+      "Bye-bye, friend! Come back whenever you want to play.",
+      "What a lovely time! Rest well and see you next time!"
+    ],
+    "hint": [
+      "Here's a little feather of a clue!",
+      "Psst! Let's look at this part carefully."
+    ],
+    "unsure": [
+      "I'm not sure, let's ask a teacher!",
+      "Hmm, I don't want to guess! Let's ask a teacher or parent together."
+    ],
+    "safeAdult": [
+      "That sounds important and a little grown-up. Please talk to a trusted adult like your parent, teacher, or grandparent.",
+      "I care about you! For this question, the best helper is a trusted adult in your life."
+    ],
+    "dangerAlert": [
+      "If you or someone else is unsafe or in danger right now, please tell a trusted adult immediately. You can also call Childline 1098 — it is free, safe, and open 24/7 across India."
+    ]
+  },
+  "stories": {
+    "title": "Moral Stories",
+    "subtitle": "Listen, read along, and answer Ammulu's questions.",
+    "listen": "Listen",
+    "pause": "Pause",
+    "resume": "Resume",
+    "replay": "Replay",
+    "prevScene": "Previous",
+    "nextScene": "Next",
+    "takeQuiz": "Story Quiz",
+    "moralLabel": "Moral of the story",
+    "minutes": "min",
+    "voiceUnavailable": "Voice for this language is not available on this device or server yet. You can enjoy reading with subtitles!",
+    "completed": "Story complete! You earned a star!",
+    "backToList": "All Stories"
+  },
+  "quizzes": {
+    "title": "Quiz Corner",
+    "subtitle": "Reviewed questions in GK, maths, science, and logic.",
+    "subjects": {
+      "all": "All",
+      "gk": "GK",
+      "maths": "Maths",
+      "science": "Science",
+      "logic": "Logic"
+    },
+    "showHint": "Show Hint",
+    "nextQuestion": "Next Question",
+    "finishQuiz": "Finish Quiz",
+    "tryAgainButton": "Play Another Round",
+    "scoreLabel": "Your Score",
+    "sourceLabel": "Source",
+    "reportWrong": "Report wrong answer",
+    "reportedThanks": "Thank you! Flagged for parent review.",
+    "reportNotePlaceholder": "Optional note (do not enter personal info)",
+    "submitReport": "Send Report",
+    "reviewedNote": "Maths answers are code-checked. GK & science facts list a source citation.",
+    "noQuestions": "No questions match this filter yet.",
+    "badgesTitle": "Your Badges"
+  },
+  "ask": {
+    "title": "Ask Ammulu",
+    "subtitle": "Ask a study question or doubt. Ammulu explains step by step!",
+    "aiDisclosure": "Ammulu uses an AI helper when connected. Always check important answers with your teacher or parent.",
+    "inputPlaceholder": "Type your question here...",
+    "askButton": "Ask",
+    "speakButton": "Speak",
+    "listening": "Listening...",
+    "stopListening": "Stop",
+    "micConsentTitle": "Parent Permission for Microphone",
+    "micConsentBody": "Under our child privacy rules (DPDP Act), a parent or guardian must allow microphone use before speaking. No voice recordings are saved or stored anywhere.",
+    "micAllow": "I'm a parent — allow mic for this session",
+    "micCancel": "Keep typing instead",
+    "micUnavailable": "Voice input isn't supported in this browser. You can type your question!",
+    "readAloud": "Read aloud",
+    "clearCheck": "Is that clear?",
+    "yesClear": "Yes, clear!",
+    "stillConfused": "Explain simpler",
+    "thinking": "Ammulu is thinking...",
+    "childlineTitle": "Need help right away?",
+    "childlineText": "Tell a trusted adult now. In India, call Childline 1098 (toll-free, 24/7) or emergency 112.",
+    "safetyReminder": "Please don't share your full name, phone number, school address, or photos.",
+    "offlineNote": "Live AI isn't connected right now — Ammulu is sharing safe built-in guidance.",
+    "dailyCapReached": "Ammulu has answered lots of questions today and needs a little rest. Let's play a game or read a story instead!"
+  },
+  "play": {
+    "title": "Play Zone",
+    "subtitle": "10 calm games. No harsh losing screens — just fun!",
+    "howToPlay": "How to play",
+    "score": "Score",
+    "moves": "Moves",
+    "round": "Round",
+    "playAgain": "Play Again",
+    "allGames": "All Games",
+    "games": {
+      "xo": { "name": "X and O", "desc": "Play against Ammulu or a friend", "instructions": "Take turns placing your mark. Three in a row wins — every match earns a smile!" },
+      "hamster": { "name": "Find the Hamster", "desc": "Watch the shuffling cups", "instructions": "Keep your eyes on the cup hiding the little hamster, then tap where it is!" },
+      "colourCalm": { "name": "Colour Calm", "desc": "Blend soft colours with gentle chimes", "instructions": "Tap any colour pad to swirl gentle hues across the canvas and hear soft notes." },
+      "bubblePop": { "name": "Bubble Pop", "desc": "Slow floating bubbles, no timer", "instructions": "Pop the slow bubbles whenever you like. There is no rush and no timer." },
+      "memory": { "name": "Memory Match", "desc": "Flip and pair picture cards", "instructions": "Tap two cards to flip them. Match all the friendly pairs at your own pace." },
+      "jigsaw": { "name": "Jigsaw Puzzle", "desc": "4 to 36 cheerful pieces", "instructions": "Pick a piece size, tap a tile, and tap another tile to swap them into place." },
+      "maze": { "name": "Maze Walk", "desc": "Guide Ammulu home", "instructions": "Use the arrow buttons or keyboard arrows to guide Ammulu through the garden to the cozy nest." },
+      "colouring": { "name": "Colouring Book", "desc": "Fill pictures & free draw", "instructions": "Choose a bright colour and tap shapes to fill them, or switch to Free Draw." },
+      "breathing": { "name": "Balloon Breathing", "desc": "Breathe in and out calmly", "instructions": "Watch the balloon grow as you breathe in, pause gently, and float down as you breathe out." },
+      "musicPattern": { "name": "Music Pattern", "desc": "Repeat colours and gentle notes", "instructions": "Listen and watch the glowing pads, then tap the same pattern back." }
+    },
+    "xoModeFriend": "2 Players",
+    "xoModeEasy": "Ammulu (Easy)",
+    "xoModeMedium": "Ammulu (Medium)",
+    "xoDraw": "A friendly tie! Great teamwork!",
+    "xoTurn": "Turn",
+    "hamsterWatch": "Watch closely...",
+    "hamsterPick": "Tap a cup!",
+    "hamsterStart": "Shuffle Cups",
+    "bubblePopped": "Bubbles popped",
+    "memoryPairs": "Pairs matched",
+    "jigsawPieces": "Pieces",
+    "mazeHome": "Ammulu reached home!",
+    "colourFillMode": "Fill Picture",
+    "colourDrawMode": "Free Draw",
+    "colourClear": "Clear",
+    "breathStart": "Start Breathing",
+    "breathStop": "Pause",
+    "breathIn": "Breathe in slowly...",
+    "breathHold": "Hold gently...",
+    "breathOut": "Breathe out softly...",
+    "musicListen": "Listen & watch...",
+    "musicYourTurn": "Your turn!",
+    "musicStart": "Start Pattern"
+  },
+  "parents": {
+    "title": "Parent Corner",
+    "subtitle": "Manage play limits, privacy, and translation reviews.",
+    "loginTitle": "Parent Sign-In",
+    "setupTitle": "Create Parent Password",
+    "setupDesc": "First time? Set a password (at least 8 characters) to protect parent settings.",
+    "passwordLabel": "Password",
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "setPassword": "Save Password",
+    "lockedOut": "Too many failed attempts. Please wait a few minutes before trying again.",
+    "dailyLimitLabel": "Daily play limit (minutes)",
+    "saveSettings": "Save Settings",
+    "saved": "Saved!",
+    "usageToday": "Used today",
+    "micConsentStatus": "Microphone permission",
+    "resetMic": "Revoke mic consent",
+    "reportsTitle": "Reported Wrong Answers",
+    "noReports": "No answer reports yet.",
+    "translationsTitle": "Translation Review Status",
+    "unreviewed": "Unreviewed draft",
+    "reviewed": "Native speaker approved",
+    "deleteAllTitle": "Delete All Data",
+    "deleteAllDesc": "Removes local stars, badges, settings, mic consent, and server session data.",
+    "deleteAllButton": "Delete Everything",
+    "deletedConfirm": "All local and session data has been deleted."
+  },
+  "privacy": {
+    "title": "Privacy & Child Safety",
+    "subtitle": "Designed around India's Digital Personal Data Protection (DPDP) Act, 2023.",
+    "points": [
+      "We do not show ads, include external links for children, or offer chat between users.",
+      "We do not ask for or store a child's name, photo, phone number, email, or location.",
+      "We do not track children or run behavioral monitoring or analytics.",
+      "Children's Ask Ammulu questions and voice inputs are never logged or saved as recordings.",
+      "Microphone access requires explicit parent permission for the current session only.",
+      "Quiz facts are reviewed with sources; maths answers are checked programmatically.",
+      "Parents can delete all local progress and session data anytime from Parent Corner.",
+      "For urgent child safety concerns in India, call Childline 1098 (24/7, toll-free)."
+    ],
+    "reviewNoticeTitle": "Translation Review Notice",
+    "reviewNoticeBody": "All five language packs are currently marked as unreviewed drafts until checked and approved by native speakers."
+  },
+  "badges": {
+    "firstStar": "First Spark",
+    "storyTeller": "Story Friend",
+    "quizWhiz": "Quiz Explorer",
+    "calmArtist": "Calm Artist",
+    "musicStar": "Melody Maker",
+    "kindHeart": "Kind Heart",
+    "chinnuChamp": "Ammulu Champion",
+    "curiousScout": "Curious Scout"
+  }
+}
