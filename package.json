@@ -1,8 +1,8 @@
 {
-  "name": "chull-bull",
+  "name": "funverse",
   "version": "1.0.0",
   "private": true,
-  "description": "Chull Bull — Chinnu's Story World: safe, multilingual, ad-free learning and play website for children ages 5-15.",
+  "description": "Funverse — The World of Entertainment: safe, multilingual, ad-free learning, 3D talking fox, 52 stories, 32 games, and 50 rhymes for children ages 5-15.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

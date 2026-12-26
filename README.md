@@ -39,7 +39,7 @@ git push -u origin main
 3. (Optional) Add environment variables in **Settings → Environment Variables**:
    - `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` or `GEMINI_API_KEY` (optional — built-in safe offline responders work immediately!)
    - `SARVAM_API_KEY` / `AZURE_SPEECH_KEY` / `GOOGLE_TTS_API_KEY` (optional — studio MP3 packs + browser voices work out of the box!)
-   - `PARENT_PASSWORD_HASH` / `PARENT_SESSION_SECRET` (optional for fixed production parent login)
+   - `PARENT_PASSWORD_HASH` / `SESSION_SECRET` (optional for fixed production parent login)
 4. Click **Deploy**!
 
 ## Local Development
