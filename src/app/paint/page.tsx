@@ -1,37 +1,53 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { ToySvg } from "@/components/ToySvgs";
 import { playTone } from "@/lib/audio";
 import { grantStickerGift } from "@/lib/stickers";
+import {
+  PAINT_CATEGORIES,
+  PAINT_DIAGRAMS,
+  PAINT_DIFFICULTIES,
+  type PaintCategory,
+  type PaintDiagram,
+  type PaintDifficulty,
+  type PaintShape,
+} from "@/data/paintDiagrams";
 
 type StudioMode = "colour" | "draw";
 type DrawTool = "brush" | "marker" | "spray" | "eraser";
 type SheetKind = "blank" | "beige" | "grid" | "dots" | "lined";
-type PictureId = "house" | "butterfly" | "train" | "rocket" | "boat";
 
 const PALETTE = [
+  // Classic & Warm
   { hex: "#7A1F3D", name: "Burgundy" },
+  { hex: "#D9384E", name: "Ruby Red" },
+  { hex: "#E06D53", name: "Terracotta" },
+  { hex: "#F28C38", name: "Tangerine" },
+  { hex: "#F2B93B", name: "Sunflower" },
+  { hex: "#FFE47A", name: "Butter Yellow" },
+  // Jungle & Nature
   { hex: "#556B2F", name: "Olive Green" },
   { hex: "#4D6B4B", name: "Deep Sage" },
-  { hex: "#D9A441", name: "Gold" },
+  { hex: "#4F8A5B", name: "Leaf Green" },
+  { hex: "#7A9A78", name: "Soft Sage" },
+  { hex: "#94D2BD", name: "Seafoam" },
+  { hex: "#0A9396", name: "Jungle Teal" },
+  // Sky & Royal
+  { hex: "#38BDF8", name: "Sky Blue" },
+  { hex: "#2D4B8E", name: "Royal Blue" },
+  { hex: "#4F46E5", name: "Indigo" },
+  { hex: "#8B5CF6", name: "Plum" },
+  { hex: "#DB4E96", name: "Rose Pink" },
+  { hex: "#F9A8D4", name: "Blossom Pink" },
+  // Neutrals & Creams
+  { hex: "#8B5A2B", name: "Warm Bark" },
+  { hex: "#C69C6D", name: "Sandstone" },
   { hex: "#EDE0C8", name: "Beige" },
   { hex: "#FFF9EE", name: "Cream" },
   { hex: "#FFFFFF", name: "White" },
-  { hex: "#E06D53", name: "Terracotta" },
-  { hex: "#7A9A78", name: "Soft Sage" },
-  { hex: "#DB4E96", name: "Rose Pink" },
-  { hex: "#8B5CF6", name: "Plum" },
   { hex: "#222222", name: "Charcoal" },
-];
-
-const PICTURES: Array<{ id: PictureId; label: string; emoji: string }> = [
-  { id: "house", label: "Garden House", emoji: "🏠" },
-  { id: "butterfly", label: "Happy Butterfly", emoji: "🦋" },
-  { id: "train", label: "Little Train", emoji: "🚂" },
-  { id: "rocket", label: "Space Rocket", emoji: "🚀" },
-  { id: "boat", label: "River Boat", emoji: "⛵" },
 ];
 
 const SHEETS: Array<{ id: SheetKind; label: string }> = [
@@ -42,13 +58,62 @@ const SHEETS: Array<{ id: SheetKind; label: string }> = [
   { id: "lined", label: "Lined Page" },
 ];
 
+const DIFF_BADGE: Record<PaintDifficulty, string> = {
+  Easy: "bg-emerald-100 text-emerald-800 border-emerald-300",
+  Medium: "bg-amber-100 text-amber-800 border-amber-300",
+  Hard: "bg-rose-100 text-rose-800 border-rose-300",
+};
+
+function renderShape(
+  s: PaintShape,
+  fill: string,
+  onTap?: (id: string) => void,
+  isThumb = false
+) {
+  const locked = Boolean(s.locked);
+  const actualFill = locked ? s.defaultFill ?? "#1E1C1A" : fill;
+  const stroke = (s.strokeWidth ?? 3) === 0 ? "none" : "#1E1C1A";
+  const sw = isThumb ? Math.max(1.6, (s.strokeWidth ?? 3) * 0.75) : s.strokeWidth ?? 3;
+  const interactive = !locked && Boolean(onTap);
+  const common = {
+    fill: actualFill,
+    stroke,
+    strokeWidth: sw,
+    strokeLinejoin: "round" as const,
+    strokeLinecap: "round" as const,
+    className: interactive ? "cursor-pointer transition-[fill] duration-150 hover:opacity-95" : undefined,
+    onClick: interactive ? () => onTap?.(s.id) : undefined,
+  };
+
+  if (s.type === "rect") {
+    return <rect key={s.id} x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx ?? 0} {...common} />;
+  }
+  if (s.type === "circle") {
+    return <circle key={s.id} cx={s.cx} cy={s.cy} r={s.r} {...common} />;
+  }
+  if (s.type === "ellipse") {
+    return <ellipse key={s.id} cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} transform={s.transform} {...common} />;
+  }
+  if (s.type === "polygon") {
+    return <polygon key={s.id} points={s.points} {...common} />;
+  }
+  return <path key={s.id} d={s.d} {...common} />;
+}
+
 export default function PaintStudioPage() {
   const { soundOn } = useApp();
   const [mode, setMode] = useState<StudioMode>("colour");
   const [color, setColor] = useState("#7A1F3D");
-  const [picture, setPicture] = useState<PictureId>("house");
+
+  // 108-Diagram browser state
+  const [difficultyFilter, setDifficultyFilter] = useState<PaintDifficulty | "All">("All");
+  const [categoryFilter, setCategoryFilter] = useState<PaintCategory | "All">("All");
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string>(PAINT_DIAGRAMS[0].id);
   const [fills, setFills] = useState<Record<string, string>>({});
   const [fillHistory, setFillHistory] = useState<Array<Record<string, string>>>([]);
+  const [paintedCountMsg, setPaintedCountMsg] = useState<string | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   // Drawing sheet state
   const [tool, setTool] = useState<DrawTool>("brush");
@@ -57,6 +122,29 @@ export default function PaintStudioPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const undoStackRef = useRef<string[]>([]);
+
+  const countsByDifficulty = useMemo(() => {
+    const map: Record<PaintDifficulty, number> = { Easy: 0, Medium: 0, Hard: 0 };
+    for (const d of PAINT_DIAGRAMS) map[d.difficulty]++;
+    return map;
+  }, []);
+
+  const filteredDiagrams = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return PAINT_DIAGRAMS.filter((d) => {
+      if (difficultyFilter !== "All" && d.difficulty !== difficultyFilter) return false;
+      if (categoryFilter !== "All" && d.category !== categoryFilter) return false;
+      if (q && !d.name.toLowerCase().includes(q) && !d.category.toLowerCase().includes(q) && !d.difficulty.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [difficultyFilter, categoryFilter, search]);
+
+  const activeDiagram: PaintDiagram = useMemo(
+    () => PAINT_DIAGRAMS.find((d) => d.id === selectedId) ?? PAINT_DIAGRAMS[0],
+    [selectedId]
+  );
 
   const drawSheetBackground = (ctx: CanvasRenderingContext2D, w: number, h: number, kind: SheetKind) => {
     ctx.fillStyle = kind === "beige" ? "#F5EBD6" : "#FFFFFF";
@@ -111,13 +199,14 @@ export default function PaintStudioPage() {
     undoStackRef.current = [];
   }, [mode, sheet]);
 
-  const fillShape = (shapeId: string) => {
-    setFillHistory((h) => [...h.slice(-20), fills]);
-    setFills((prev) => ({ ...prev, [`${picture}:${shapeId}`]: color }));
-    if (soundOn) playTone(523.25, 0.08, "sine", 0.06);
-  };
+  const getFill = (diagramId: string, shapeId: string, fallback?: string) =>
+    fills[`${diagramId}:${shapeId}`] ?? fallback ?? "#FFFFFF";
 
-  const getFill = (shapeId: string) => fills[`${picture}:${shapeId}`] ?? "#FFFFFF";
+  const fillShape = (shapeId: string) => {
+    setFillHistory((h) => [...h.slice(-25), fills]);
+    setFills((prev) => ({ ...prev, [`${activeDiagram.id}:${shapeId}`]: color }));
+    if (soundOn) playTone(523.25, 0.08, "sine", 0.05);
+  };
 
   const undoFill = () => {
     setFillHistory((h) => {
@@ -125,6 +214,76 @@ export default function PaintStudioPage() {
       setFills(h[h.length - 1]);
       return h.slice(0, -1);
     });
+  };
+
+  const clearCurrentDiagram = () => {
+    setFillHistory((h) => [...h.slice(-25), fills]);
+    setFills((prev) => {
+      const next: Record<string, string> = {};
+      const prefix = `${activeDiagram.id}:`;
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.startsWith(prefix)) next[k] = v;
+      }
+      return next;
+    });
+  };
+
+  const magicPaletteFill = () => {
+    setFillHistory((h) => [...h.slice(-25), fills]);
+    const brightChoices = PALETTE.filter((p) => p.hex !== "#FFFFFF" && p.hex !== "#222222").map((p) => p.hex);
+    setFills((prev) => {
+      const next = { ...prev };
+      activeDiagram.shapes.forEach((s, idx) => {
+        if (s.locked) return;
+        if (s.id === "bg") {
+          next[`${activeDiagram.id}:bg`] = "#FFF9EE";
+          return;
+        }
+        next[`${activeDiagram.id}:${s.id}`] = brightChoices[(idx * 3 + Math.floor(Math.random() * 5)) % brightChoices.length];
+      });
+      return next;
+    });
+    if (soundOn) playTone(659.25, 0.14, "triangle", 0.07);
+    grantStickerGift("Paint");
+    setPaintedCountMsg("Magic colours applied! You can still tap any piece to customize it.");
+    setTimeout(() => setPaintedCountMsg(null), 3000);
+  };
+
+  const saveSvgAsPng = () => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(svg);
+    const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const out = document.createElement("canvas");
+      out.width = 840;
+      out.height = 600;
+      const ctx = out.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(img, 0, 0, out.width, out.height);
+        const link = document.createElement("a");
+        link.download = `funverse-${activeDiagram.id}.png`;
+        link.href = out.toDataURL("image/png");
+        link.click();
+        grantStickerGift("Paint");
+        setPaintedCountMsg(`Saved "${activeDiagram.name}" to your device!`);
+        setTimeout(() => setPaintedCountMsg(null), 3000);
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+
+  const selectAdjacent = (delta: number) => {
+    const pool = filteredDiagrams.length ? filteredDiagrams : PAINT_DIAGRAMS;
+    const idx = Math.max(0, pool.findIndex((d) => d.id === activeDiagram.id));
+    const next = pool[(idx + delta + pool.length) % pool.length];
+    setSelectedId(next.id);
   };
 
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -231,16 +390,16 @@ export default function PaintStudioPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       {/* Studio Header */}
-      <div className="cb-card flex flex-wrap items-center justify-between gap-4 border-3 border-burgundy bg-gradient-to-r from-navy to-burgundy p-5 text-white shadow-lg">
+      <div className="cb-card flex flex-wrap items-center justify-between gap-4 border-3 border-burgundy bg-gradient-to-r from-[#5a3b22] via-burgundy to-[#6a4c2d] p-5 text-white shadow-lg">
         <div>
-          <span className="inline-block rounded-full bg-gold px-3 py-0.5 text-xs font-extrabold uppercase text-navy">
-            🎨 Fun Book Art Studio
+          <span className="inline-block rounded-full bg-gold px-3 py-0.5 text-xs font-extrabold uppercase text-[#3b2613]">
+            🎨 Funverse Art Studio · {PAINT_DIAGRAMS.length} Diagrams
           </span>
           <h1 className="mt-1 text-3xl font-extrabold">Paint &amp; Drawing Studio</h1>
-          <p className="text-sm font-medium text-cream/90">
-            Colour cute pictures with one tap, or draw diagrams on sketch, grid &amp; dot sheets!
+          <p className="text-sm font-medium text-cream/95">
+            Paint {PAINT_DIAGRAMS.length} original diagrams from Easy ({countsByDifficulty.Easy}) to Medium ({countsByDifficulty.Medium}) to Hard ({countsByDifficulty.Hard}), or free-draw on sketch sheets!
           </p>
         </div>
         <ToySvg kind="car" size={76} />
@@ -252,157 +411,238 @@ export default function PaintStudioPage() {
           type="button"
           onClick={() => setMode("colour")}
           className={`rounded-full px-6 py-2.5 text-sm font-extrabold shadow sm:text-base ${
-            mode === "colour" ? "cb-btn-burgundy" : "border-2 border-navy/25 bg-white text-navy"
+            mode === "colour" ? "cb-btn-burgundy" : "border-2 border-ink/15 bg-white text-ink"
           }`}
         >
-          🖌️ Easy Picture Colouring
+          🖌️ Colouring Book ({PAINT_DIAGRAMS.length})
         </button>
         <button
           type="button"
           onClick={() => setMode("draw")}
           className={`rounded-full px-6 py-2.5 text-sm font-extrabold shadow sm:text-base ${
-            mode === "draw" ? "cb-btn-olive" : "border-2 border-navy/25 bg-white text-navy"
+            mode === "draw" ? "cb-btn-olive" : "border-2 border-ink/15 bg-white text-ink"
           }`}
         >
           📐 Drawing &amp; Diagram Sheets
         </button>
       </div>
 
-      {/* Shared Curated Paint Palette */}
-      <div className="cb-card flex flex-wrap items-center justify-center gap-2.5 border-2 border-beige bg-white p-4 shadow-sm">
-        {PALETTE.map((p) => (
-          <button
-            key={p.hex}
-            type="button"
-            title={p.name}
-            aria-label={`Paint colour ${p.name}`}
-            onClick={() => {
-              setColor(p.hex);
-              if (tool === "eraser") setTool("brush");
-            }}
-            style={{ backgroundColor: p.hex }}
-            className={`h-10 w-10 rounded-full border-2 transition ${
-              color === p.hex && tool !== "eraser"
-                ? "scale-115 border-navy ring-4 ring-gold"
-                : "border-ink/25 hover:scale-105"
-            }`}
-          />
-        ))}
+      {/* Shared 24-Colour Curated Paint Palette */}
+      <div className="cb-card border-2 border-beige bg-white p-3.5 shadow-sm">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-ink/75">
+          <span>🎨 24-Colour Palette — Selected: {PALETTE.find((p) => p.hex === color)?.name ?? color}</span>
+          {paintedCountMsg && <span className="rounded-full bg-amber-100 px-3 py-0.5 text-amber-900">{paintedCountMsg}</span>}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {PALETTE.map((p) => (
+            <button
+              key={p.hex}
+              type="button"
+              title={p.name}
+              aria-label={`Paint colour ${p.name}`}
+              onClick={() => {
+                setColor(p.hex);
+                if (tool === "eraser") setTool("brush");
+              }}
+              style={{ backgroundColor: p.hex }}
+              className={`h-8 w-8 rounded-full border-2 transition sm:h-9 sm:w-9 ${
+                color === p.hex && tool !== "eraser"
+                  ? "scale-115 border-ink ring-3 ring-gold"
+                  : "border-ink/25 hover:scale-105"
+              }`}
+            />
+          ))}
+        </div>
       </div>
 
       {mode === "colour" ? (
-        <div className="cb-card space-y-4 border-2 border-burgundy/30 bg-white p-5 shadow-md">
-          {/* Picture Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              {PICTURES.map((pic) => (
+        <div className="grid gap-5 lg:grid-cols-[1.25fr_0.95fr]">
+          {/* Active Colouring Canvas Panel */}
+          <div className="cb-card space-y-4 border-2 border-burgundy/30 bg-white p-4 shadow-md sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">{activeDiagram.emoji}</span>
+                <div>
+                  <h2 className="text-lg font-extrabold text-ink sm:text-xl">{activeDiagram.name}</h2>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                    <span className={`rounded-full border px-2 py-0.5 ${DIFF_BADGE[activeDiagram.difficulty]}`}>
+                      {activeDiagram.difficulty}
+                    </span>
+                    <span className="rounded-full bg-cream px-2 py-0.5 text-ink/75">{activeDiagram.category}</span>
+                    <span className="text-ink/55">
+                      {activeDiagram.shapes.filter((s) => !s.locked).length} paintable parts
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={pic.id}
                   type="button"
-                  onClick={() => setPicture(pic.id)}
-                  className={`rounded-full border-2 px-4 py-1.5 text-xs font-extrabold sm:text-sm ${
-                    picture === pic.id
-                      ? "border-burgundy bg-burgundy text-white"
-                      : "border-navy/20 bg-cream text-navy hover:border-burgundy"
-                  }`}
+                  onClick={() => selectAdjacent(-1)}
+                  className="rounded-full border border-ink/20 bg-cream px-3 py-1 text-xs font-extrabold text-ink hover:bg-beige"
                 >
-                  {pic.emoji} {pic.label}
+                  ← Prev
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => selectAdjacent(1)}
+                  className="rounded-full border border-ink/20 bg-cream px-3 py-1 text-xs font-extrabold text-ink hover:bg-beige"
+                >
+                  Next →
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={undoFill}
-                className="rounded-full border-2 border-navy/25 bg-beige px-4 py-1.5 text-xs font-extrabold text-navy"
+
+            {/* Tappable SVG Colouring Canvas */}
+            <div className="overflow-hidden rounded-3xl border-4 border-beige bg-white p-2 shadow-inner sm:p-3">
+              <svg
+                ref={svgRef}
+                viewBox="0 0 420 300"
+                className="w-full touch-manipulation select-none"
+                role="img"
+                aria-label={`${activeDiagram.name} colouring diagram`}
               >
-                ↶ Undo
-              </button>
-              <button
-                type="button"
-                onClick={() => setFills({})}
-                className="rounded-full border-2 border-burgundy/40 bg-pink-card px-4 py-1.5 text-xs font-extrabold text-burgundy"
-              >
-                Clear
-              </button>
+                {activeDiagram.shapes.map((s) =>
+                  renderShape(s, getFill(activeDiagram.id, s.id, s.defaultFill), fillShape, false)
+                )}
+              </svg>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-ink/70">💡 {activeDiagram.tip}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={undoFill}
+                  className="rounded-full border-2 border-ink/20 bg-beige px-3.5 py-1.5 text-xs font-extrabold text-ink"
+                >
+                  ↶ Undo
+                </button>
+                <button
+                  type="button"
+                  onClick={magicPaletteFill}
+                  className="rounded-full bg-gradient-to-r from-amber-400 to-orange-400 px-3.5 py-1.5 text-xs font-extrabold text-[#3b2613] shadow-sm"
+                >
+                  ✨ Magic Fill
+                </button>
+                <button
+                  type="button"
+                  onClick={clearCurrentDiagram}
+                  className="rounded-full border-2 border-burgundy/40 bg-pink-card px-3.5 py-1.5 text-xs font-extrabold text-burgundy"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={saveSvgAsPng}
+                  className="cb-btn-orange rounded-full px-4 py-1.5 text-xs font-extrabold"
+                >
+                  ⬇ Save PNG
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Tappable SVG Colouring Canvas */}
-          <div className="mx-auto max-w-xl overflow-hidden rounded-3xl border-4 border-beige bg-white p-3 shadow-inner">
-            <svg viewBox="0 0 420 300" className="w-full touch-manipulation">
-              {/* Sky backdrop */}
-              <rect
-                x="0"
-                y="0"
-                width="420"
-                height="300"
-                fill={getFill("sky")}
-                onClick={() => fillShape("sky")}
-                className="cursor-pointer"
+          {/* 108-Diagram Library Browser */}
+          <div className="cb-card flex flex-col gap-3 border-2 border-beige bg-white p-4 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-extrabold text-ink">
+                📚 Diagram Library ({filteredDiagrams.length} / {PAINT_DIAGRAMS.length})
+              </h3>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search cat, mandala, rocket..."
+                className="w-full rounded-full border-2 border-beige bg-cream/60 px-3 py-1.5 text-xs font-bold text-ink outline-none focus:border-burgundy sm:w-52"
               />
-              {picture === "house" && (
-                <>
-                  <circle cx="348" cy="58" r="34" fill={getFill("sun")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("sun")} className="cursor-pointer" />
-                  <path d="M0 228 Q210 182 420 228 L420 300 L0 300 Z" fill={getFill("hill")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("hill")} className="cursor-pointer" />
-                  <rect x="112" y="138" width="156" height="106" fill={getFill("wall")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wall")} className="cursor-pointer" />
-                  <path d="M90 142 L190 74 L290 142 Z" fill={getFill("roof")} stroke="#1E1C1A" strokeWidth="3.5" strokeLinejoin="round" onClick={() => fillShape("roof")} className="cursor-pointer" />
-                  <rect x="172" y="182" width="38" height="62" fill={getFill("door")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("door")} className="cursor-pointer" />
-                  <rect x="128" y="160" width="30" height="28" fill={getFill("win1")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("win1")} className="cursor-pointer" />
-                  <rect x="224" y="160" width="30" height="28" fill={getFill("win2")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("win2")} className="cursor-pointer" />
-                  <rect x="330" y="166" width="22" height="72" fill={getFill("trunk")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("trunk")} className="cursor-pointer" />
-                  <circle cx="341" cy="148" r="34" fill={getFill("leaves")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("leaves")} className="cursor-pointer" />
-                </>
+            </div>
+
+            {/* Difficulty Filter Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {(["All", ...PAINT_DIFFICULTIES] as const).map((diff) => {
+                const count = diff === "All" ? PAINT_DIAGRAMS.length : countsByDifficulty[diff];
+                const active = difficultyFilter === diff;
+                return (
+                  <button
+                    key={diff}
+                    type="button"
+                    onClick={() => setDifficultyFilter(diff)}
+                    className={`rounded-full border px-3 py-1 text-xs font-extrabold transition ${
+                      active
+                        ? "border-burgundy bg-burgundy text-white shadow-sm"
+                        : "border-ink/15 bg-cream text-ink hover:border-burgundy"
+                    }`}
+                  >
+                    {diff === "Easy" ? "🌱 " : diff === "Medium" ? "🌟 " : diff === "Hard" ? "👑 " : "✨ "}
+                    {diff} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {(["All", ...PAINT_CATEGORIES] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    categoryFilter === cat
+                      ? "bg-[#5a3b22] text-white"
+                      : "bg-beige/70 text-ink/80 hover:bg-beige"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Scrollable Thumbnail Grid */}
+            <div className="grid max-h-[460px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+              {filteredDiagrams.map((d) => {
+                const active = d.id === activeDiagram.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(d.id);
+                      if (soundOn) playTone(440, 0.06, "sine", 0.04);
+                    }}
+                    className={`group flex flex-col items-center gap-1 rounded-2xl border-2 p-2 text-left transition ${
+                      active
+                        ? "border-burgundy bg-amber-50 shadow-md ring-2 ring-gold"
+                        : "border-beige bg-white hover:border-burgundy/50 hover:bg-cream/50"
+                    }`}
+                  >
+                    <svg viewBox="0 0 420 300" className="h-20 w-full rounded-xl bg-white shadow-inner">
+                      {d.shapes.map((s) => renderShape(s, getFill(d.id, s.id, s.defaultFill), undefined, true))}
+                    </svg>
+                    <div className="w-full">
+                      <div className="truncate text-[11px] font-extrabold text-ink">
+                        {d.emoji} {d.name}
+                      </div>
+                      <div className="mt-0.5 flex items-center justify-between text-[10px] font-bold">
+                        <span className={`rounded-full border px-1.5 ${DIFF_BADGE[d.difficulty]}`}>
+                          {d.difficulty}
+                        </span>
+                        <span className="truncate text-ink/50">{d.category}</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              {filteredDiagrams.length === 0 && (
+                <div className="col-span-full rounded-2xl bg-cream p-6 text-center text-xs font-bold text-ink/60">
+                  No diagrams match your search. Try clearing filters!
+                </div>
               )}
-              {picture === "butterfly" && (
-                <>
-                  <ellipse cx="145" cy="120" rx="68" ry="52" fill={getFill("wingTL")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wingTL")} className="cursor-pointer" />
-                  <ellipse cx="275" cy="120" rx="68" ry="52" fill={getFill("wingTR")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wingTR")} className="cursor-pointer" />
-                  <ellipse cx="155" cy="200" rx="52" ry="42" fill={getFill("wingBL")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wingBL")} className="cursor-pointer" />
-                  <ellipse cx="265" cy="200" rx="52" ry="42" fill={getFill("wingBR")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wingBR")} className="cursor-pointer" />
-                  <circle cx="135" cy="118" r="20" fill={getFill("spotL")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("spotL")} className="cursor-pointer" />
-                  <circle cx="285" cy="118" r="20" fill={getFill("spotR")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("spotR")} className="cursor-pointer" />
-                  <ellipse cx="210" cy="160" rx="18" ry="74" fill={getFill("body")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("body")} className="cursor-pointer" />
-                  <circle cx="210" cy="76" r="20" fill={getFill("head")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("head")} className="cursor-pointer" />
-                </>
-              )}
-              {picture === "train" && (
-                <>
-                  <rect x="0" y="246" width="420" height="54" fill={getFill("track")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("track")} className="cursor-pointer" />
-                  <rect x="86" y="138" width="136" height="84" rx="12" fill={getFill("engine")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("engine")} className="cursor-pointer" />
-                  <rect x="110" y="88" width="28" height="50" fill={getFill("chimney")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("chimney")} className="cursor-pointer" />
-                  <rect x="222" y="96" width="110" height="126" rx="10" fill={getFill("cabin")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("cabin")} className="cursor-pointer" />
-                  <rect x="246" y="122" width="60" height="44" rx="6" fill={getFill("window")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("window")} className="cursor-pointer" />
-                  <circle cx="128" cy="226" r="24" fill={getFill("wheel1")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wheel1")} className="cursor-pointer" />
-                  <circle cx="192" cy="226" r="24" fill={getFill("wheel2")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wheel2")} className="cursor-pointer" />
-                  <circle cx="290" cy="224" r="28" fill={getFill("wheel3")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("wheel3")} className="cursor-pointer" />
-                </>
-              )}
-              {picture === "rocket" && (
-                <>
-                  <path d="M210 34 C252 96 254 166 244 218 H176 C166 166 168 96 210 34 Z" fill={getFill("hull")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("hull")} className="cursor-pointer" />
-                  <circle cx="210" cy="128" r="26" fill={getFill("porthole")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("porthole")} className="cursor-pointer" />
-                  <path d="M172 178 L128 232 L176 218 Z" fill={getFill("finL")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("finL")} className="cursor-pointer" />
-                  <path d="M248 178 L292 232 L244 218 Z" fill={getFill("finR")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("finR")} className="cursor-pointer" />
-                  <path d="M188 218 L210 278 L232 218 Z" fill={getFill("flame")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("flame")} className="cursor-pointer" />
-                  <circle cx="96" cy="76" r="26" fill={getFill("planet")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("planet")} className="cursor-pointer" />
-                </>
-              )}
-              {picture === "boat" && (
-                <>
-                  <rect x="0" y="210" width="420" height="90" fill={getFill("water")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("water")} className="cursor-pointer" />
-                  <circle cx="342" cy="64" r="32" fill={getFill("sun")} stroke="#1E1C1A" strokeWidth="3.5" onClick={() => fillShape("sun")} className="cursor-pointer" />
-                  <path d="M92 184 H328 L286 244 H134 Z" fill={getFill("hull")} stroke="#1E1C1A" strokeWidth="3.5" strokeLinejoin="round" onClick={() => fillShape("hull")} className="cursor-pointer" />
-                  <rect x="204" y="64" width="12" height="120" fill={getFill("mast")} stroke="#1E1C1A" strokeWidth="3" onClick={() => fillShape("mast")} className="cursor-pointer" />
-                  <path d="M204 72 L116 172 H204 Z" fill={getFill("sailL")} stroke="#1E1C1A" strokeWidth="3.5" strokeLinejoin="round" onClick={() => fillShape("sailL")} className="cursor-pointer" />
-                  <path d="M216 72 L308 172 H216 Z" fill={getFill("sailR")} stroke="#1E1C1A" strokeWidth="3.5" strokeLinejoin="round" onClick={() => fillShape("sailR")} className="cursor-pointer" />
-                </>
-              )}
-            </svg>
+            </div>
           </div>
-          <p className="text-center text-xs font-bold text-ink/70">
-            Pick a paint colour above and tap any part of the picture to fill it easily!
-          </p>
         </div>
       ) : (
         <div className="cb-card space-y-4 border-2 border-olive/40 bg-white p-5 shadow-md">
@@ -423,8 +663,8 @@ export default function PaintStudioPage() {
                   onClick={() => setTool(id)}
                   className={`rounded-full border-2 px-4 py-1.5 text-xs font-extrabold sm:text-sm ${
                     tool === id
-                      ? "border-navy bg-navy text-white"
-                      : "border-navy/20 bg-cream text-navy"
+                      ? "border-[#5a3b22] bg-[#5a3b22] text-white"
+                      : "border-ink/20 bg-cream text-ink"
                   }`}
                 >
                   {label}
@@ -432,7 +672,7 @@ export default function PaintStudioPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-bold text-navy">
+            <div className="flex items-center gap-2 text-xs font-bold text-ink">
               <span>Size: {brushSize}px</span>
               <input
                 type="range"
@@ -468,7 +708,7 @@ export default function PaintStudioPage() {
               <button
                 type="button"
                 onClick={undoDraw}
-                className="rounded-full border-2 border-navy/25 bg-beige px-3.5 py-1 text-xs font-extrabold text-navy"
+                className="rounded-full border-2 border-ink/25 bg-beige px-3.5 py-1 text-xs font-extrabold text-ink"
               >
                 ↶ Undo
               </button>

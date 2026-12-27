@@ -9,6 +9,7 @@ import { playTone } from "@/lib/audio";
 import { resolvePackedAudio } from "@/lib/audioPacks";
 import { grantStickerGift } from "@/lib/stickers";
 import type { LocaleCode } from "@/types";
+import { FOXY_TOPIC_GROUPS, type FoxyMood, type FoxyTopicCategory } from "@/data/foxyEncyclopedia";
 import type { FoxyAction } from "./FoxyScene";
 
 const FoxyScene = dynamic(() => import("./FoxyScene"), {
@@ -53,7 +54,7 @@ const LANG_OPTIONS: Array<{ code: LocaleCode; short: string; speech: string }> =
 const FOXY_GREETINGS: Record<LocaleCode, string> = {
   te: "హాయ్ మిత్రమా! నేను ఫాక్సీని! కథ, పొడుపుకథ, లేదా జంతువుల నిజం అడగండి!",
   hi: "नमस्ते दोस्त! मैं फ़ॉक्सी हूँ! कहानी, पहेली, या मज़ेदार तथ्य पूछो!",
-  en: "Hi friend! I'm Foxy! Tap the mic or ask me for a story, riddle, or animal fact!",
+  en: "Hi! I'm Ammulu, your 3D Fox! Ask me any question or tap the mic.",
   ta: "வணக்கம் நண்பா! நான் ஃபாக்ஸி! கதை, விடுகதை அல்லது விலங்கு உண்மை கேளுங்கள்!",
   ml: "നമസ്കാരം കൂട്ടുകാരാ! ഞാൻ ഫോക്സി! കഥ, കടങ്കഥ അല്ലെങ്കിൽ മൃഗ വസ്തുത ചോദിക്കൂ!",
 };
@@ -190,6 +191,7 @@ export default function FoxyExperience() {
     soundOn,
     setSoundOn,
     voiceSpeed,
+    setVoiceSpeed,
     awardStars,
     micConsentGranted,
     grantMicConsent,
@@ -206,6 +208,17 @@ export default function FoxyExperience() {
   const [echoRecording, setEchoRecording] = useState(false);
   const [voiceGender, setVoiceGender] = useState<"female" | "male">("female");
   const [forestMusicOn, setForestMusicOn] = useState(false);
+  const [showChatLog, setShowChatLog] = useState(false);
+  const [showTopics, setShowTopics] = useState(false);
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [activeTopicCat, setActiveTopicCat] = useState<FoxyTopicCategory>("Studies");
+  const [chatLog, setChatLog] = useState<Array<{ id: number; role: "kid" | "fox"; text: string; topic?: string }>>([
+    {
+      id: 1,
+      role: "fox",
+      text: "Ask any question in Telugu, Hindi, English, Tamil, or Malayalam — I answer only what you ask.",
+    },
+  ]);
 
   const recRef = useRef<BrowserSpeechRecognition | null>(null);
   const truthIdxRef = useRef(0);
@@ -358,7 +371,8 @@ export default function FoxyExperience() {
 
       setInput("");
       setIsLoading(true);
-      setBubbleText("Ooh, let me wiggle my ears and think...");
+      setBubbleText("🎓 Let Teacher Foxy think carefully...");
+      setChatLog((prev) => [...prev.slice(-24), { id: Date.now(), role: "kid", text: clean }]);
 
       try {
         const res = await fetch("/api/chat", {
@@ -366,23 +380,42 @@ export default function FoxyExperience() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: clean, locale }),
         });
-        const data = (await res.json()) as { reply?: string };
+        const data = (await res.json()) as {
+          reply?: string;
+          mood?: FoxyMood;
+          topic?: string;
+        };
         const reply =
           data.reply ??
-          "Oops, a firefly tickled my nose! Ask me for a bedtime story, a riddle, or an animal fact!";
+          "I am not sure about that exact question.";
         setBubbleText(reply);
+        setChatLog((prev) => [
+          ...prev.slice(-24),
+          { id: Date.now() + 1, role: "fox", text: reply, topic: data.topic },
+        ]);
+        if (data.mood === "cheer" || data.mood === "proud") {
+          setFoxAction("jump");
+          setTimeout(() => setFoxAction("idle"), 1900);
+        } else if (data.mood === "happy") {
+          setFoxAction("dance");
+          setTimeout(() => setFoxAction("idle"), 2100);
+        } else if (data.mood === "curious") {
+          setFoxAction("spin");
+          setTimeout(() => setFoxAction("idle"), 1700);
+        }
         awardStars(1);
         speakFoxy(reply);
       } catch {
         const fallback =
-          "Hi! I am right here in the forest! Ask me for a bedtime story, a riddle, or an animal fact!";
+          "Hi! I am right here in the forest! Ask me any study doubt, festival, good habit, story, riddle, or animal fact!";
         setBubbleText(fallback);
+        setChatLog((prev) => [...prev.slice(-24), { id: Date.now() + 1, role: "fox", text: fallback }]);
         speakFoxy(fallback);
       } finally {
         setIsLoading(false);
       }
     },
-    [isLoading, awardStars, speakFoxy]
+    [isLoading, locale, awardStars, speakFoxy]
   );
 
   const startVoiceCapture = () => {
@@ -751,7 +784,7 @@ export default function FoxyExperience() {
   };
 
   return (
-    <div className="relative h-[calc(100dvh-118px)] min-h-[560px] w-full overflow-hidden rounded-[2rem] border-4 border-white/80 bg-[#B7E8FF] shadow-2xl">
+    <div className="botanical-arch relative h-[calc(100dvh-124px)] min-h-[580px] w-full overflow-hidden bg-[#DDE8E1]">
       {/* Full-Bleed 3D Sunlit Enchanted Forest & Foxy */}
       <FoxyScene
         isSpeaking={isSpeaking}
@@ -910,13 +943,62 @@ export default function FoxyExperience() {
           </span>
           <button
             type="button"
+            onClick={() => {
+              setShowTopics((v) => !v);
+              setShowChatLog(false);
+            }}
+            className={`rounded-full border-2 border-white px-3 py-1.5 text-xs font-extrabold shadow-lg transition hover:scale-105 ${
+              showTopics ? "bg-[#C74B8B] text-white" : "bg-white/90 text-[#2F261D]"
+            }`}
+          >
+            🌈 Topics
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowChatLog((v) => !v);
+              setShowTopics(false);
+            }}
+            className={`rounded-full border-2 border-white px-3 py-1.5 text-xs font-extrabold shadow-lg transition hover:scale-105 ${
+              showChatLog ? "bg-[#6B4F3A] text-white" : "bg-white/90 text-[#2F261D]"
+            }`}
+          >
+            🎓 Chat ({chatLog.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowVoiceModal(true)}
+            className="rounded-full border border-[#C5A059] bg-[#FAF8F5]/95 px-3 py-1.5 text-xs font-extrabold text-[#2C3E35] shadow-md transition hover:bg-[#EFF3F0]"
+          >
+            ⚙ Voice
+          </button>
+          <button
+            type="button"
             onClick={() => setForestMusicOn((v) => !v)}
             className={`rounded-full border-2 border-white px-3 py-1.5 text-xs font-extrabold shadow-lg transition hover:scale-105 ${
-              forestMusicOn ? "bg-[#2E6B40] text-white" : "bg-white/90 text-[#2F261D]"
+              forestMusicOn ? "bg-[#2D5A4C] text-white" : "bg-white/90 text-[#2F261D]"
             }`}
           >
             {forestMusicOn ? "🎶 Music ON" : "🎵 Music OFF"}
           </button>
+          <div
+            className="flex items-center gap-0.5 rounded-full border-2 border-white bg-white/90 p-0.5 shadow-lg"
+            role="group"
+            aria-label="Voice speed"
+          >
+            {([0.5, 1, 1.5] as const).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                onClick={() => setVoiceSpeed(sp)}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold transition ${
+                  voiceSpeed === sp ? "bg-[#4A2545] text-[#F8E299]" : "text-[#2A2128]"
+                }`}
+              >
+                {sp === 1 ? "1.0x" : `${sp}x`}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -985,9 +1067,114 @@ export default function FoxyExperience() {
         </div>
       )}
 
-      {/* Bottom Center UI: 3 Quick-Start Visual Prompt Pills + Single Glowing Pill Prompt Bar */}
+      {/* Scrollable Teacher Q&A Chat History Drawer */}
+      {showChatLog && (
+        <div className="pointer-events-auto absolute right-4 top-36 z-30 w-[330px] max-w-[calc(100%-2rem)] overflow-hidden rounded-3xl border-4 border-[#FFE082] bg-white/95 shadow-2xl backdrop-blur-md sm:right-6">
+          <div className="flex items-center justify-between bg-[#2E6B40] px-4 py-2 text-xs font-extrabold text-white">
+            <span>🎓 Teacher Foxy Q&amp;A Log</span>
+            <button type="button" onClick={() => setShowChatLog(false)}>✕</button>
+          </div>
+          <div className="max-h-60 space-y-2 overflow-y-auto p-3 text-xs">
+            {chatLog.map((m) => (
+              <div
+                key={m.id}
+                className={`rounded-2xl px-3 py-2 font-semibold ${
+                  m.role === "kid"
+                    ? "ml-6 bg-[#6B4F3A] text-white"
+                    : "mr-6 border border-[#E3D4B9] bg-[#FAF6ED] text-[#2F261D]"
+                }`}
+              >
+                {m.topic && (
+                  <div className="mb-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#2E6B40]">
+                    ✨ {m.topic}
+                  </div>
+                )}
+                {m.text}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Studies, Culture, Sports, Wellness & Life Topic Explorer */}
+      {showTopics && (
+        <div className="pointer-events-auto absolute right-4 top-36 z-30 w-[360px] max-w-[calc(100%-2rem)] overflow-hidden rounded-3xl border-4 border-[#FFE082] bg-white/95 shadow-2xl backdrop-blur-md sm:right-6">
+          <div className="flex items-center justify-between bg-gradient-to-r from-[#C74B8B] to-[#F47A38] px-4 py-2 text-xs font-extrabold text-white">
+            <span>🌈 Ask Foxy About Anything!</span>
+            <button type="button" onClick={() => setShowTopics(false)}>✕</button>
+          </div>
+          <div className="flex flex-wrap gap-1 border-b border-[#EFE3C8] bg-[#FAF6ED] p-2">
+            {FOXY_TOPIC_GROUPS.map((grp) => (
+              <button
+                key={grp.category}
+                type="button"
+                onClick={() => setActiveTopicCat(grp.category)}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold transition ${
+                  activeTopicCat === grp.category
+                    ? "bg-[#2E6B40] text-white shadow-sm"
+                    : "bg-white text-[#3B2E22] hover:bg-[#FFF3B0]"
+                }`}
+              >
+                {grp.emoji} {grp.category}
+              </button>
+            ))}
+          </div>
+          <div className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto p-3">
+            {(FOXY_TOPIC_GROUPS.find((g) => g.category === activeTopicCat)?.prompts ?? []).map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => {
+                  setShowTopics(false);
+                  void askFoxy(p.query);
+                }}
+                className="rounded-2xl border-2 border-[#EDE0C8] bg-[#FFFDF7] px-3 py-2 text-left text-xs font-extrabold text-[#2F261D] shadow-sm transition hover:scale-[1.03] hover:border-[#F47A38] hover:bg-[#FFF8D6]"
+              >
+                {p.label} →
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Center UI: Teacher Chips + Quick-Start Visual Prompt Pills + Single Glowing Pill Prompt Bar */}
       <div className="pointer-events-none absolute bottom-4 left-3 right-3 z-20 flex flex-col items-center gap-2.5 sm:bottom-6">
         <div className="pointer-events-auto flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => void askFoxy("Teach me good discipline and habits")}
+            className="rounded-full border-2 border-white bg-[#E8F5E4]/95 px-3.5 py-1.5 text-xs font-extrabold text-[#1F4A2E] shadow-lg transition hover:scale-105"
+          >
+            📚 Good Habits
+          </button>
+          <button
+            type="button"
+            onClick={() => void askFoxy("Tell me about Indian festivals and culture")}
+            className="rounded-full border-2 border-white bg-[#FFE6D8]/95 px-3.5 py-1.5 text-xs font-extrabold text-[#7A2F1D] shadow-lg transition hover:scale-105"
+          >
+            🪔 Culture &amp; Festivals
+          </button>
+          <button
+            type="button"
+            onClick={() => void askFoxy("table of 7")}
+            className="rounded-full border-2 border-white bg-[#E6F0FA]/95 px-3.5 py-1.5 text-xs font-extrabold text-[#214B7A] shadow-lg transition hover:scale-105"
+          >
+            🧮 7 Table
+          </button>
+          <button
+            type="button"
+            onClick={() => void askFoxy("Make me happy and smile!")}
+            className="rounded-full border-2 border-white bg-[#FFF3B0]/95 px-3.5 py-1.5 text-xs font-extrabold text-[#5B451B] shadow-lg transition hover:scale-105"
+          >
+            😄 Happy Boost
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowTopics(true)}
+            className="rounded-full border-2 border-white bg-[#F6E6FA]/95 px-3.5 py-1.5 text-xs font-extrabold text-[#5D2A73] shadow-lg transition hover:scale-105"
+          >
+            🌈 More Topics
+          </button>
           {QUICK_PROMPTS_BY_LANG[locale].map((qp, idx) => (
             <button
               key={qp.label}
@@ -1047,6 +1234,85 @@ export default function FoxyExperience() {
           </button>
         </form>
       </div>
+
+      {/* 3D Alabaster & Champagne-Gold FoxyVoiceModal */}
+      {showVoiceModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18221D]/45 p-4 backdrop-blur-sm"
+          onClick={() => setShowVoiceModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Foxy Voice Controls"
+            onClick={(e) => e.stopPropagation()}
+            className="royal-frame animate-modal-3d relative w-full max-w-sm rounded-[2rem] bg-[#FAF8F5] p-6 text-[#2C3E35]"
+          >
+            <h3 className="font-storybook text-xl font-bold">Ammulu Voice Studio</h3>
+            <p className="mt-1 text-xs font-semibold text-[#7C9082]">
+              Adjust language, voice style, and playback speed.
+            </p>
+
+            <div className="mt-4 space-y-3 text-xs font-bold">
+              <div>
+                <div className="mb-1 text-[#7C9082] uppercase tracking-wider text-[10px]">Playback Speed</div>
+                <div className="flex gap-1.5">
+                  {([0.5, 1, 1.5] as const).map((sp) => (
+                    <button
+                      key={sp}
+                      type="button"
+                      onClick={() => setVoiceSpeed(sp)}
+                      className={`flex-1 rounded-full border py-1.5 transition ${
+                        voiceSpeed === sp
+                          ? "border-[#C5A059] bg-[#2C3E35] text-[#FAF8F5]"
+                          : "border-[#C5A059]/45 bg-white text-[#2C3E35]"
+                      }`}
+                    >
+                      {sp === 1 ? "1.0x" : `${sp}x`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1 text-[#7C9082] uppercase tracking-wider text-[10px]">Voice Version</div>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setVoiceGender("female")}
+                    className={`flex-1 rounded-full border py-1.5 ${
+                      voiceGender === "female"
+                        ? "border-[#C5A059] bg-[#E07A5F] text-white"
+                        : "border-[#C5A059]/45 bg-white text-[#2C3E35]"
+                    }`}
+                  >
+                    ♀ Female
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceGender("male")}
+                    className={`flex-1 rounded-full border py-1.5 ${
+                      voiceGender === "male"
+                        ? "border-[#C5A059] bg-[#2C3E35] text-[#FAF8F5]"
+                        : "border-[#C5A059]/45 bg-white text-[#2C3E35]"
+                    }`}
+                  >
+                    ♂ Male
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowVoiceModal(false)}
+              className="cb-btn-orange mt-5 w-full rounded-full py-2 text-xs font-extrabold"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

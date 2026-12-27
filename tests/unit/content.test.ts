@@ -3,6 +3,7 @@ import { QUIZ_BANK } from "@/data/quizzes";
 import { STORIES } from "@/data/stories";
 import { verifyQuizMathQuestion } from "@/lib/mathCheck";
 import { addStarsToProgress, createInitialProgress, BADGE_DEFS } from "@/lib/progress";
+import { PAINT_DIAGRAMS } from "@/data/paintDiagrams";
 
 const ALL_LANGS = ["te", "hi", "en", "ta", "ml"] as const;
 const ALL_AGES = ["5-7", "8-11", "12-15"] as const;
@@ -88,5 +89,22 @@ describe("Stars & badges scoring", () => {
     expect(p.badges).toContain("musicStar");
     p = addStarsToProgress(p, 20);
     expect(p.badges.length).toBe(BADGE_DEFS.length);
+  });
+});
+
+describe("Paint studio 100+ diagrams", () => {
+  it("contains 108 unique diagrams split evenly across Easy, Medium, and Hard", () => {
+    expect(PAINT_DIAGRAMS.length).toBeGreaterThanOrEqual(100);
+    expect(PAINT_DIAGRAMS.length).toBe(108);
+    const ids = new Set(PAINT_DIAGRAMS.map((d) => d.id));
+    expect(ids.size).toBe(PAINT_DIAGRAMS.length);
+    for (const diff of ["Easy", "Medium", "Hard"] as const) {
+      expect(PAINT_DIAGRAMS.filter((d) => d.difficulty === diff).length).toBe(36);
+    }
+    for (const d of PAINT_DIAGRAMS) {
+      expect(d.shapes.length).toBeGreaterThanOrEqual(5);
+      const shapeIds = new Set(d.shapes.map((s) => s.id));
+      expect(shapeIds.size, `Duplicate shape id in ${d.id}`).toBe(d.shapes.length);
+    }
   });
 });
